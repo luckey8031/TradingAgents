@@ -21,6 +21,16 @@ fi
 "$bin" --version | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+'
 "$bin" --help | grep -q 'tradingagents -p'
 
+# --yes only applies to session deletion, not commands that ignore it.
+for command in sessions sync; do
+	status=0
+	out=$(TRADINGAGENTS_HOME="$scratch/home" TRADINGAGENTS_SYNC=off "$bin" "$command" --yes 2>&1) || status=$?
+	if [ "$status" -ne 2 ] || ! printf '%s\n' "$out" | grep -Fq -- "--yes does not apply to $command."; then
+		printf 'unexpected %s --yes result (exit %s): %s\n' "$command" "$status" "$out" >&2
+		exit 1
+	fi
+done
+
 # A server that answers every chat request with one fixed sentence, streamed as chat completions are.
 rm -f "$scratch/port"
 node -e '
